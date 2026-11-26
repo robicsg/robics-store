@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="hu">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Projekt Radar | ROBICS</title>
+  <meta name="description"
+    content="Helyi projekt- és leadkezelő villanyszerelési, klímatechnikai és napelemes lehetőségekhez.">
+    <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://robics.store/project-radar.html">
+  <style>
+    :root {
+      --ink: #15231d;
+      --muted: #69766f;
+      --paper: #f3f4ee;
+      --card: #fff;
+      --line: #dfe3dc;
+      --deep: #17372c;
+      --mint: #cce7cc;
+      --orange: #ed6a38;
+      --blue: #2f7d86;
+      --sun: #7ba13c;
+      --shadow: 0 18px 50px #19352a12;
+      color-scheme: light
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html {
+      scroll-behavior: smooth
+    }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 14px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit
+    }
+
+    button,
+    a {
+      touch-action: manipulation
+    }
+
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 245px 1fr
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: var(--deep);
+      color: #fff;
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+      text-decoration: none;
+      font-size: 18px;
+      font-weight: 800
+    }
+
+    .brandmark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(145deg, var(--mint), #7cba87);
+      display: grid;
+      place-items: center;
+      color: var(--deep)
+    }
+
+    .demo {
+      margin: 18px 0;
+      color: #a9beb4;
+      font-size: 10px;
+      letter-spacing: .12em
+    }
+
+    .nav {
+      display: grid;
+      gap: 7px
+    }
+
+    .nav button {
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #c5d2cc;
+      text-align: left;
+      padding: 11px 12px;
+      cursor: pointer
+    }
+
+    .nav button.active,
+    .nav button:hover {
+      background: #ffffff12;
+      color: #fff
+    }
+
+    .sidebar-note {
+      margin-top: auto;
+      border-top: 1px solid #ffffff18;
+      padding-top: 18px;
+      color: #b6c6be;
+      font-size: 11px
+    }
+
+    .sidebar-note b {
+      display: block;
+      color: var(--mint);
+      margin-bottom: 4px
+    }
+
+    .main {
+      min-width: 0
+    }
+
+    .topbar {
+      height: 70px;
+      background: #ffffffd9;
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 28px;
+      position: sticky;
+      top: 0;
+      z-index: 10
+    }
+
+    .search {
+      flex: 1;
+      max-width: 620px;
+      position: relative
+    }
+
+    .search input {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #f8f9f5;
+      border-radius: 9px;
+      padding: 10px 14px 10px 38px
+    }
+
+    .search:before {
+      content: "⌕";
+      position: absolute;
+      left: 14px;
+      top: 8px;
+      font-size: 18px;
+      color: var(--muted)
+    }
+
+    .topbar a {
+      margin-left: auto;
+      text-decoration: none;
+      color: var(--deep);
+      font-weight: 800
+    }
+
+    .content {
+      padding: 32px;
+      max-width: 1440px;
+      margin: auto
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 20px;
+      align-items: end;
+      margin-bottom: 22px
+    }
+
+    .eyebrow {
+      color: #52725f;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .14em
+    }
+
+    .hero h1,
+    .title h1 {
+      font-size: clamp(30px, 4vw, 50px);
+      line-height: 1.02;
+      letter-spacing: -.045em;
+      margin: 7px 0 10px
+    }
+
+    .hero h1 span {
+      color: #6d7a72
+    }
+
+    .hero p,
+    .title p {
+      color: var(--muted);
+      max-width: 700px
+    }
+
+    .truth {
+      background: var(--deep);
+      color: #fff;
+      border-radius: 14px;
+      padding: 19px;
+      box-shadow: var(--shadow)
+    }
+
+    .truth b {
+      display: block;
+      color: var(--mint);
+      margin-bottom: 6px
+    }
+
+    .truth span {
+      font-size: 12px;
+      color: #bccbc4
+    }
+
+    .trade-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 20px 0
+    }
+
+    .trade {
+      border: 1px solid var(--line);
+      background: var(--card);
+      border-radius: 12px;
+      padding: 15px;
+      display: grid;
+      grid-template-columns: 38px 1fr auto;
+      gap: 10px;
+      align-items: center;
+      text-align: left;
+      cursor: pointer
+    }
+
+    .trade i {
+      font-style: normal;
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 18px
+    }
+
+    .trade strong {
+      display: block
+    }
+
+    .trade small {
+      color: var(--muted)
+    }
+
+    .trade b {
+      font-size: 20px
+    }
+
+    .trade.off {
+      opacity: .45
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px
+    }
+
+    .kpi,
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      box-shadow: var(--shadow)
+    }
+
+    .kpi {
+      padding: 16px
+    }
+
+    .kpi span {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800
+    }
+
+    .kpi strong {
+      font-size: 29px;
+      letter-spacing: -.04em
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr 1fr auto;
+      gap: 10px;
+      padding: 13px;
+      background: #e8ebe4;
+      border-radius: 12px;
+      margin-bottom: 16px
+    }
+
+    .filters label {
+      display: grid;
+      gap: 4px
+    }
+
+    .filters span {
+      font-size: 9px;
+      color: var(--muted);
+      font-weight: 800
+    }
+
+    .filters select,
+    .filters input,
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 7px;
+      padding: 9px
+    }
+
+    .filters input[type=range] {
+      padding: 7px 0;
+      accent-color: var(--orange)
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: var(--deep);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer
+    }
+
+    .btn.orange {
+      background: var(--orange)
+    }
+
+    .btn.soft {
+      background: #e5efe2;
+      color: var(--deep)
+    }
+
+    .cards {
+      display: grid;
+      gap: 12px
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      overflow: hidden;
+      box-shadow: var(--shadow)
+    }
+
+    .card-main {
+      padding: 20px;
+      border: 0;
+      background: none;
+      text-align: left;
+      cursor: pointer
+    }
+
+    .kicker {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap
+    }
+
+    .badge,
+    .sample,
+    .tag {
+      display: inline-flex;
+      border-radius: 999px;
+      padding: 5px 8px;
+      font-size: 9px;
+      font-weight: 900
+    }
+
+    .badge {
+      color: #fff
+    }
+
+    .sample {
+      background: #fff0df;
+      color: #b5532d
+    }
+
+    .card h2 {
+      font-size: 20px;
+      line-height: 1.2;
+      margin: 12px 0 8px
+    }
+
+    .meta,
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 11px
+    }
+
+    .tag {
+      background: #eef1eb;
+      color: #526159
+    }
+
+    .evidence {
+      margin-top: 13px;
+      border-left: 3px solid #8bb18d;
+      padding: 7px 11px;
+      color: #58655f;
+      font-size: 12px
+    }
+
+    .card-side {
+      border-left: 1px solid var(--line);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      justify-content: center
+    }
+
+    .scores {
+      display: flex;
+      gap: 8px
+    }
+
+    .score {
+      background: #edf3e9;
+      border-radius: 9px;
+      padding: 8px;
+      text-align: center;
+      flex: 1
+    }
+
+    .score b {
+      display: block;
+      font-size: 20px
+    }
+
+    .score small {
+      font-size: 8px;
+      color: var(--muted)
+    }
+
+    .source {
+      color: #51705e;
+      text-decoration: none;
+      font-size: 11px;
+      overflow-wrap: anywhere
+    }
+
+    .empty {
+      padding: 40px;
+      text-align: center;
+      background: #fff;
+      border: 1px dashed #bfc8c0;
+      border-radius: 12px;
+      color: var(--muted)
+    }
+
+    .hidden {
+      display: none !important
+    }
+
+    .title {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 20px
+    }
+
+    .title h1 {
+      font-size: 38px
+    }
+
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(210px, 1fr));
+      gap: 10px;
+      overflow: auto;
+      padding-bottom: 10px
+    }
+
+    .column {
+      background: #e8ebe4;
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 420px
+    }
+
+    .column-head {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 5px 12px;
+      font-weight: 900
+    }
+
+    .lead {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 11px;
+      margin-bottom: 9px
+    }
+
+    .lead button {
+      border: 0;
+      background: none;
+      text-align: left;
+      padding: 0;
+      cursor: pointer
+    }
+
+    .lead strong {
+      display: block;
+      margin: 8px 0
+    }
+
+    .lead small {
+      color: var(--muted)
+    }
+
+    .lead select {
+      width: 100%;
+      margin-top: 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px
+    }
+
+    .source-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px
+    }
+
+    .panel {
+      padding: 20px
+    }
+
+    .panel h2 {
+      margin: 3px 0 15px;
+      font-size: 23px
+    }
+
+    .drop {
+      border: 1px dashed #aeb8ae;
+      border-radius: 10px;
+      padding: 35px;
+      text-align: center;
+      background: #fafbf8
+    }
+
+    .drop input {
+      margin: 12px auto;
+      max-width: 100%
+    }
+
+    .form {
+      display: grid;
+      gap: 10px
+    }
+
+    .field {
+      display: grid;
+      gap: 4px
+    }
+
+    .field span {
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 800
+    }
+
+    .field textarea {
+      min-height: 92px;
+      resize: vertical
+    }
+
+    .formrow {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px
+    }
+
+    .profile-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px
+    }
+
+    .checks {
+      display: grid;
+      gap: 9px
+    }
+
+    .checks label {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px
+    }
+
+    .checks input {
+      accent-color: var(--orange)
+    }
+
+    .notice {
+      margin-top: 14px;
+      padding: 13px;
+      background: #eef3ea;
+      border-left: 3px solid #78a47e;
+      color: #526159
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: #10241fcc;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      padding: 20px
+    }
+
+    .dialog {
+      background: #fff;
+      border-radius: 16px;
+      width: min(760px, 100%);
+      max-height: 90vh;
+      overflow: auto;
+      padding: 25px;
+      box-shadow: 0 30px 90px #0006
+    }
+
+    .dialog-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px
+    }
+
+    .dialog-head button {
+      border: 0;
+      background: #edf0ea;
+      border-radius: 50%;
+      width: 34px;
+      height: 34px;
+      cursor: pointer
+    }
+
+    .dialog h2 {
+      font-size: 28px;
+      line-height: 1.15
+    }
+
+    .dialog-grid {
+      display: grid;
+      grid-template-columns: 1fr 180px;
+      gap: 20px
+    }
+
+    .dialog .proof {
+      background: #f2f4ef;
+      padding: 14px;
+      border-radius: 9px;
+      overflow-wrap: anywhere
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      background: var(--deep);
+      color: #fff;
+      border-radius: 9px;
+      padding: 12px 16px;
+      box-shadow: 0 15px 40px #0004;
+      z-index: 70
+    }
+
+    .mobile-title {
+      display: none;
+      font-weight: 900
+    }
+
+    .file-note {
+      color: var(--muted);
+      font-size: 11px
+    }
+
+    .footerbar {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px;
+      padding: 20px
+    }
+
+    @media(max-width:1050px) {
+      .shell {
+        grid-template-columns: 76px 1fr
+      }
+
+      .sidebar {
+        padding: 18px 10px
+      }
+
+      .brand span:last-child,
+      .demo,
+      .nav button span,
+      .sidebar-note {
+        display: none
+      }
+
+      .brand {
+        justify-content: center
+      }
+
+      .nav button {
+        text-align: center;
+        font-size: 20px
+      }
+
+      .hero {
+        grid-template-columns: 1fr
+      }
+
+      .kpis {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      .filters {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .card {
+        grid-template-columns: 1fr
+      }
+
+      .card-side {
+        border-left: 0;
+        border-top: 1px solid var(--line)
+      }
+
+      .source-layout,
+      .profile-grid {
+        grid-template-columns: 1fr
+      }
+    }
+
+    @media(max-width:650px) {
+      .shell {
+        display: block
+      }
+
+      .sidebar {
+        position: fixed;
+        z-index: 30;
+        left: 0;
+        right: 0;
+        top: auto;
+        bottom: 0;
+        height: 62px;
+        display: block;
+        padding: 7px;
+        background: #17372cf5
+      }
+
+      .brand,
+      .demo,
+      .sidebar-note {
+        display: none
+      }
+
+      .nav {
+        grid-template-columns: repeat(4, 1fr)
+      }
+
+      .nav button {
+        padding: 8px;
+        font-size: 18px;
+        text-align: center
+      }
+
+      .nav button span {
+        display: none
+      }
+
+      .topbar {
+        height: 58px;
+        padding: 0 14px
+      }
+
+      .mobile-title {
+        display: block
+      }
+
+      .topbar a {
+        display: none
+      }
+
+      .content {
+        padding: 20px 14px 84px
+      }
+
+      .hero h1 {
+        font-size: 36px
+      }
+
+      .trade-grid {
+        grid-template-columns: 1fr
+      }
+
+      .kpis {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .filters {
+        grid-template-columns: 1fr
+      }
+
+      .title {
+        display: block
+      }
+
+      .card h2 {
+        font-size: 18px
+      }
+
+      .source-layout,
+      .profile-grid,
+      .formrow,
+      .dialog-grid {
+        grid-template-columns: 1fr
+      }
+
+      .pipeline {
+        grid-template-columns: repeat(5, 240px)
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/index.html"><span class="brandmark">⌁</span><span>Projekt Radar</span></a>
+      <div class="demo">HELYI MVP · NEM ÉLŐ FEED</div>
+      <nav class="nav" aria-label="Projekt Radar navigáció">
+        <button class="active" data-nav="radar">⌁ <span>Szakági radar</span></button>
+        <button data-nav="leads">◎ <span>Leadek</span></button>
+        <button data-nav="sources">↥ <span>Források</span></button>
+        <button data-nav="profile">⚙ <span>Profil</span></button>
+      </nav>
+      <div class="sidebar-note"><b>● Helyi adattár</b>A beállítások és leadek csak ezen az eszközön mentődnek.</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <span class="mobile-title">Projekt Radar</span><label class="search"><input id="globalSearch" aria-label="Keresés" placeholder="Keress projektben, helyszínben vagy szolgáltatásban…"></label><a
+          href="/index.html">ROBICS ↗</a></header>
+      <section class="content" id="view-radar">
+        <div class="hero">
+          <div>
+            <div class="eyebrow">SZEMÉLYRE SZABOTT LEADRADAR</div>
+            <h1>Három szakág. <span>Egy rendszer.</span></h1>
+            <p>Szűrd, értékeld és kövesd a villanyszerelési, klímatechnikai és napelemes lehetőségeket egy helyen.</p>
+          </div>
+          <div class="truth">
+            <b>Példaadat + saját import</b><span>Nincs automatikus webes adatgyűjtés. A külső rekordokhoz URL és konkrét bizonyíték tartozik.</span>
+          </div>
+        </div>
+        <div class="trade-grid" id="tradeGrid"></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="filters">
+          <label><span>RÉGIÓ</span><select id="regionFilter"></select></label><label><span>SÜRGŐSSÉG</span><select id="urgencyFilter"><option value="">Bármilyen</option><option>Azonnali</option><option>14 napon belül</option><option>30 napon belül</option></select></label><label><span>MIN. RELEVANCIA: <b id="scoreLabel">70</b></span><input id="scoreFilter" type="range" min="50" max="95" step="5" value="70"></label><label><span>SZOLGÁLTATÁS</span><select id="serviceFilter"></select></label><button class="btn soft" id="resetFilters">Alaphelyzet</button>
+        </div>
+        <div class="cards" id="cards"></div>
+      </section>
+      <section class="content hidden" id="view-leads">
+        <div class="title">
+          <div>
+            <div class="eyebrow">ÉRTÉKESÍTÉSI MUNKAASZTAL</div>
+            <h1>Leadek és állapotok</h1>
+            <p>A mentett lehetőségek állapota automatikusan megmarad ezen az eszközön.</p>
+          </div>
+        </div>
+        <div class="pipeline" id="pipeline"></div>
+      </section>
+      <section class="content hidden" id="view-sources">
+        <div class="title">
+          <div>
+            <div class="eyebrow">HELYI ADATBEVITEL</div>
+            <h1>Források és import</h1>
+            <p>Hozz be ellenőrizhető lehetőségeket CSV/JSON fájlból vagy kézi URL-ről.</p>
+          </div>
+        </div>
+        <div class="source-layout">
+          <div class="panel">
+            <div class="eyebrow">TÖMEGES IMPORT</div>
+            <h2>CSV vagy JSON fájl</h2>
+            <div class="drop"><strong>Válassz forrásfájlt</strong>
+              <p class="file-note">Kötelező: title, trade, source_url, evidence</p>
+              <input id="fileImport" type="file" accept=".csv,.json,text/csv,application/json"><button class="btn soft" id="sampleFeed">Példafeed hozzáadása</button>
+            </div>
+            <div class="notice" id="importStatus">Még nem történt import.</div>
+          </div>
+          <div class="panel">
+            <div class="eyebrow">KÉZI RÖGZÍTÉS</div>
+            <h2>Egy lehetőség URL-ről</h2>
+            <form class="form" id="manualForm">
+              <label class="field"><span>PROJEKT CÍME *</span><input name="title" required></label><label class="field"><span>FORRÁS URL *</span><input name="url" type="url" placeholder="https://…" required></label>
+              <div class="formrow">
+                <label class="field"><span>SZAKÁG *</span><select name="trade"><option>Villanyszerelés</option><option>Klímatechnika</option><option>Napelem</option></select></label><label class="field"><span>HELYSZÍN</span><input name="location" value="Budapest"></label>
+              </div>
+              <label class="field"><span>BIZONYÍTÉK A FORRÁSBÓL *</span><textarea name="evidence" required></textarea></label><button class="btn orange" type="submit">Mentés és pontozás</button>
+            </form>
+          </div>
+        </div>
+      </section>
+      <section class="content hidden" id="view-profile">
+        <div class="title">
+          <div>
+            <div class="eyebrow">SZEMÉLYRE SZABÁS</div>
+            <h1>Szakági profil</h1>
+            <p>Kapcsold be azokat a területeket, amelyekre a csapatod ajánlatot tud adni.</p>
+          </div>
+        </div>
+        <div class="profile-grid">
+          <div class="panel">
+            <h2>Aktív szakágak</h2>
+            <div class="checks" id="profileTrades"></div>
+          </div>
+          <div class="panel">
+            <h2>Adatkezelési határ</h2>
+            <div class="checks">
+              <label>✓ CSV/JSON validálás és helyi mentés</label><label>✓ URL és bizonyíték együtt kezelve</label><label>✓ Leadállapotok helyben megőrizve</label><label>× Nincs automatikus crawling</label><label>× A mintaadat nem élő közbeszerzés</label>
+            </div>
+            <div class="notice">A böngészőadatok törlése a helyi Projekt Radar-adatokat is törli. Fontos adatokhoz
+              használd az eredeti forrást is.</div>
+          </div>
+        </div>
+      </section>
+      <div class="footerbar">Projekt Radar · ROBICS · helyi, külső szerver nélküli termék-MVP</div>
+    </main>
+  </div>
+  <div class="modal hidden" id="modal">
+    <div class="dialog" id="dialog"></div>
+  </div>
+  <div class="toast hidden" id="toast"></div>
+  <script>
+    (()=>{"use strict";
+const trades={"Villanyszerelés":{icon:"ϟ",color:"#ed6a38",services:["Erősáram","Gyengeáram","Elosztócsere","EV-töltő"]},"Klímatechnika":{icon:"❄",color:"#2f7d86",services:["HVAC","Hőszivattyú","Légtechnika","Karbantartás"]},"Napelem":{icon:"☀",color:"#7ba13c",services:["Tető-PV","Inverter","Energiatároló","Monitoring"]}};
+const seed=[
+{id:"PR-V-3102",title:"Irodaházi főelosztók cseréje és EV-töltő infrastruktúra",trade:"Villanyszerelés",services:["Elosztócsere","EV-töltő","Erősáram"],location:"Budapest XIII.",region:"Budapest",value:"420 M Ft",stage:"Kiviteli terv",urgency:"Azonnali",score:96,quality:91,source:"https://www.e-epites.hu/etdr",sourceName:"ÉTDR — példaforrás",evidence:"MINTA: erősáramú műszaki leírás, töltőpont-kiosztás és kivitelezési ütemezés."},
+{id:"PR-V-3094",title:"Logisztikai csarnok teljes gyengeáramú kivitelezése",trade:"Villanyszerelés",services:["Gyengeáram"],location:"Gyál",region:"Pest",value:"275 M Ft",stage:"Ajánlat-előkészítés",urgency:"14 napon belül",score:92,quality:88,source:"https://www.kozbeszerzes.hu/",sourceName:"Közbeszerzési Hatóság — példaforrás",evidence:"MINTA: beléptető, tűzjelző és strukturált hálózat tételes műszaki kiírása."},
+{id:"PR-K-3079",title:"Oktatási központ hőszivattyús HVAC-rendszere",trade:"Klímatechnika",services:["Hőszivattyú","HVAC","Légtechnika"],location:"Székesfehérvár",region:"Fejér",value:"610 M Ft",stage:"Engedélyezett",urgency:"Azonnali",score:95,quality:93,source:"https://www.e-epites.hu/etdr",sourceName:"ÉTDR — példaforrás",evidence:"MINTA: 620 kW hőszivattyús rendszer, hővisszanyerős légkezelők és BMS-leírás."},
+{id:"PR-K-3063",title:"Szálloda folyadékhűtő- és légkezelő cseréje",trade:"Klímatechnika",services:["HVAC","Légtechnika","Karbantartás"],location:"Siófok",region:"Somogy",value:"345 M Ft",stage:"Költségbecslés",urgency:"14 napon belül",score:90,quality:86,source:"https://www.e-epites.hu/",sourceName:"e-Építés — példaforrás",evidence:"MINTA: két folyadékhűtő, 11 légkezelő és hároméves karbantartási opció."},
+{id:"PR-N-3046",title:"Ipari tetőre telepített 1,2 MWp napelemes rendszer",trade:"Napelem",services:["Tető-PV","Inverter","Monitoring"],location:"Tatabánya",region:"Komárom-Esztergom",value:"520 M Ft",stage:"Hálózati jóváhagyás",urgency:"Azonnali",score:97,quality:92,source:"https://www.mekh.hu/",sourceName:"MEKH — példaforrás",evidence:"MINTA: csatlakozási dokumentáció, inverterkiosztás és monitoring-követelmény."},
+{id:"PR-N-3031",title:"Önkormányzati épületek PV- és akkumulátoros csomagja",trade:"Napelem",services:["Tető-PV","Energiatároló","Monitoring"],location:"Szeged",region:"Csongrád-Csanád",value:"780 M Ft",stage:"Feltételes beszerzés",urgency:"14 napon belül",score:93,quality:89,source:"https://www.kozbeszerzes.hu/",sourceName:"Közbeszerzési Hatóság — példaforrás",evidence:"MINTA: 14 telephely, 980 kWp PV, 1,6 MWh tárolás és üzemeltetési szolgáltatás."}
+];
+const extra=[{id:"SYNC-1",title:"Kórházi szárny erősáramú rekonstrukciója",trade:"Villanyszerelés",services:["Erősáram","Elosztócsere"],location:"Pécs",region:"Baranya",value:"360 M Ft",stage:"Példafeed",urgency:"14 napon belül",score:90,quality:84,source:"https://www.e-epites.hu/etdr",sourceName:"ÉTDR — importpélda",evidence:"MINTA: főelosztó, aggregátor-átkapcsolás és szünetmentes körök korszerűsítése."}];
+const statuses=["Új","Minősítés","Kapcsolatfelvétel","Ajánlat","Lezárt"],key="robics-project-radar-v1";let state={items:[],active:Object.keys(trades),leads:{"PR-V-3102":"Kapcsolatfelvétel","PR-K-3079":"Minősítés","PR-N-3046":"Ajánlat"}};
+try{const saved=JSON.parse(localStorage.getItem(key)||"null");if(saved&&typeof saved==="object")state={...state,...saved}}catch{};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],esc=v=>String(v??"").replace(/[&<>'"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[c]));
+function url(v){try{const u=new URL(v);return /https?:/.test(u.protocol)?u.href:"#"}catch{return "#"}}function all(){return[...state.items,...seed]}function save(){localStorage.setItem(key,JSON.stringify(state))}function toast(t){const e=$("#toast");e.textContent=t;e.classList.remove("hidden");setTimeout(()=>e.classList.add("hidden"),2300)}
+function filtered(){const q=$("#globalSearch").value.toLowerCase(),reg=$("#regionFilter").value,urg=$("#urgencyFilter").value,service=$("#serviceFilter").value,min=+$("#scoreFilter").value;return all().filter(x=>state.active.includes(x.trade)&&(!reg||x.region===reg)&&(!urg||x.urgency===urg)&&(!service||x.services.includes(service))&&x.score>=min&&(`${x.title} ${x.location} ${x.services.join(" ")} ${x.evidence}`).toLowerCase().includes(q)).sort((a,b)=>b.score+b.quality-a.score-a.quality)}
+function renderTrades(){const counts=Object.fromEntries(Object.keys(trades).map(t=>[t,all().filter(x=>x.trade===t).length]));$("#tradeGrid").innerHTML=Object.entries(trades).map(([name,m])=>`<button class="trade ${state.active.includes(name)?"":"off"}" data-trade="${esc(name)}"><i style="background:${m.color}">${m.icon}</i><span><strong>${esc(name)}</strong><small>${m.services.slice(0,3).join(" · ")}</small></span><b>${counts[name]}</b></button>`).join("");$("#profileTrades").innerHTML=Object.keys(trades).map(t=>`<label><input type="checkbox" data-profile="${esc(t)}" ${state.active.includes(t)?"checked":""}><span>${esc(t)}</span></label>`).join("")}
+function fillFilters(){const region=$("#regionFilter"),service=$("#serviceFilter"),rv=region.value,sv=service.value;region.innerHTML='<option value="">Minden régió</option>'+[...new Set(all().map(x=>x.region))].sort().map(x=>`<option>${esc(x)}</option>`).join("");service.innerHTML='<option value="">Minden szolgáltatás</option>'+[...new Set(all().flatMap(x=>x.services))].sort().map(x=>`<option>${esc(x)}</option>`).join("");region.value=rv;service.value=sv}
+function renderRadar(){fillFilters();const items=filtered();$("#scoreLabel").textContent=$("#scoreFilter").value;$("#kpis").innerHTML=`<div class="kpi"><span>TALÁLAT</span><strong>${items.length}</strong></div><div class="kpi"><span>90+ RELEVANCIA</span><strong>${items.filter(x=>x.score>=90).length}</strong></div><div class="kpi"><span>FORRÁSSAL IGAZOLT</span><strong>${items.filter(x=>url(x.source)!=="#").length}</strong></div><div class="kpi"><span>KÖVETETT LEAD</span><strong>${Object.keys(state.leads).length}</strong></div>`;$("#cards").innerHTML=items.length?items.map(x=>`<article class="card"><button class="card-main" data-open="${esc(x.id)}"><div class="kicker"><span class="badge" style="background:${trades[x.trade]?.color||"#52725f"}">${trades[x.trade]?.icon||"•"} ${esc(x.trade)}</span><span class="sample">${x.id.startsWith("PR-")||x.id.startsWith("SYNC-")?"MINTA · NEM ÉLŐ":"SAJÁT IMPORT"}</span></div><h2>${esc(x.title)}</h2><div class="meta"><span>⌖ ${esc(x.location)}</span><span>${esc(x.value)}</span><span>${esc(x.urgency)}</span></div><div class="tags">${x.services.map(s=>`<span class="tag">${esc(s)}</span>`).join("")}</div><div class="evidence">${esc(x.evidence)}</div></button><aside class="card-side"><div class="scores"><div class="score"><b>${x.score}</b><small>RELEVANCIA</small></div><div class="score"><b>${x.quality}</b><small>FORRÁSMINŐSÉG</small></div></div><a class="source" href="${url(x.source)}" target="_blank" rel="noreferrer">↗ ${esc(x.sourceName)}</a><button class="btn ${state.leads[x.id]?"soft":""}" data-lead="${esc(x.id)}">${esc(state.leads[x.id]||"Lead mentése")}</button></aside></article>`).join(""):'<div class="empty"><strong>Nincs találat.</strong><p>Kapcsolj be másik szakágat vagy csökkentsd a minimumot.</p></div>'}
+function find(id){return all().find(x=>x.id===id)}function openItem(id){const x=find(id);if(!x)return;$("#dialog").innerHTML=`<div class="dialog-head"><span class="badge" style="background:${trades[x.trade]?.color||"#52725f"}">${esc(x.trade)}</span><button data-close aria-label="Bezárás">×</button></div><h2>${esc(x.title)}</h2><div class="dialog-grid"><div><p>${esc(x.evidence)}</p><div class="proof"><b>Eredeti forrás</b><br><a href="${url(x.source)}" target="_blank" rel="noreferrer">${esc(x.source)}</a></div><p><b>Helyszín:</b> ${esc(x.location)}<br><b>Becsült érték:</b> ${esc(x.value)}<br><b>Fázis:</b> ${esc(x.stage)}</p></div><div><div class="scores"><div class="score"><b>${x.score}</b><small>RELEVANCIA</small></div><div class="score"><b>${x.quality}</b><small>MINŐSÉG</small></div></div><label class="field"><span>LEADÁLLAPOT</span><select data-status="${esc(x.id)}">${statuses.map(s=>`<option ${state.leads[x.id]===s?"selected":""}>${s}</option>`).join("")}</select></label></div></div>`;$("#modal").classList.remove("hidden")}
+function renderPipeline(){$("#pipeline").innerHTML=statuses.map(s=>{const items=all().filter(x=>state.leads[x.id]===s);return`<div class="column"><div class="column-head"><span>${s}</span><b>${items.length}</b></div>${items.map(x=>`<article class="lead"><button data-open="${esc(x.id)}"><span class="badge" style="background:${trades[x.trade]?.color||"#52725f"}">${esc(x.trade)}</span><strong>${esc(x.title)}</strong><small>${esc(x.location)} · ${esc(x.value)}</small></button><select data-status="${esc(x.id)}">${statuses.map(v=>`<option ${v===s?"selected":""}>${v}</option>`).join("")}</select></article>`).join("")}</div>`}).join("")}
+function score(text){const hits=["műszaki","határidő","engedély","kivitelez","teljesítmény"].filter(w=>text.toLowerCase().includes(w)).length;return{score:Math.min(96,72+hits*5),quality:Math.min(94,68+hits*5)}}
+function addItem(r){const t=trades[r.trade]?r.trade:"Villanyszerelés",u=url(r.source||r.source_url||r.url);if(!r.title||!r.evidence||u==="#")return false;const sc=score(`${r.title} ${r.evidence}`);state.items.unshift({id:`IMP-${Date.now()}-${Math.random().toString(16).slice(2)}`,title:r.title,trade:t,services:Array.isArray(r.services)?r.services:String(r.services||trades[t].services[0]).split("|").map(x=>x.trim()),location:r.location||"Nincs megadva",region:r.region||"Egyéb",value:r.value||r.value_mft?`${r.value||r.value_mft} M Ft`:"Nincs becslés",stage:"Importált",urgency:r.urgency||"30 napon belül",score:sc.score,quality:sc.quality,source:u,sourceName:r.source_name||new URL(u).hostname,evidence:r.evidence});return true}
+function csv(text){const lines=text.split(/\r?\n/).filter(Boolean),parse=line=>{let a=[],v="",q=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&line[i+1]==='"'){v+='"';i++}else if(c==='"')q=!q;else if(c===","&&!q){a.push(v.trim());v=""}else v+=c}a.push(v.trim());return a};const h=parse(lines.shift()).map(x=>x.toLowerCase());return lines.map(l=>Object.fromEntries(parse(l).map((v,i)=>[h[i],v])))}
+function navigate(view){$$('[id^="view-"]').forEach(x=>x.classList.toggle("hidden",x.id!==`view-${view}`));$$('[data-nav]').forEach(x=>x.classList.toggle("active",x.dataset.nav===view));if(view==="leads")renderPipeline();if(view==="radar")renderRadar();scrollTo(0,0)}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-nav],[data-trade],[data-open],[data-lead],[data-close]");if(!t)return;if(t.dataset.nav)navigate(t.dataset.nav);if(t.dataset.trade){state.active=state.active.includes(t.dataset.trade)?(state.active.length>1?state.active.filter(x=>x!==t.dataset.trade):state.active):[...state.active,t.dataset.trade];save();renderTrades();renderRadar()}if(t.dataset.open)openItem(t.dataset.open);if(t.dataset.lead){state.leads[t.dataset.lead]=state.leads[t.dataset.lead]||"Új";save();renderRadar();toast("Lead elmentve")}if("close" in t.dataset)$("#modal").classList.add("hidden")});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.status){state.leads[t.dataset.status]=t.value;save();renderPipeline();toast("Állapot frissítve")}if(t.dataset.profile){const name=t.dataset.profile;state.active=t.checked?[...new Set([...state.active,name])]:state.active.length>1?state.active.filter(x=>x!==name):state.active;save();renderTrades();renderRadar()}if(["regionFilter","urgencyFilter","serviceFilter","scoreFilter"].includes(t.id))renderRadar()});
+$("#globalSearch").addEventListener("input",renderRadar);$("#resetFilters").onclick=()=>{$("#globalSearch").value="";$("#regionFilter").value="";$("#urgencyFilter").value="";$("#serviceFilter").value="";$("#scoreFilter").value=70;renderRadar()};$("#modal").onclick=e=>{if(e.target.id==="modal")$("#modal").classList.add("hidden")};
+$("#manualForm").onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.currentTarget));if(addItem({title:f.title,trade:f.trade,location:f.location,source:f.url,evidence:f.evidence,region:"Egyéb",services:trades[f.trade].services[0]})){save();e.currentTarget.reset();renderTrades();renderRadar();toast("Forrás elmentve")}else toast("Ellenőrizd a kötelező mezőket")};
+$("#sampleFeed").onclick=()=>{let n=0;extra.forEach(x=>{if(!state.items.some(i=>i.id===x.id)){state.items.unshift(x);n++}});save();renderTrades();renderRadar();$("#importStatus").textContent=n?`${n} példarekord hozzáadva.`:"A példafeed már hozzá van adva.";toast(n?"Példafeed hozzáadva":"Nincs új rekord")};
+$("#fileImport").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const text=await file.text(),records=file.name.toLowerCase().endsWith(".json")?JSON.parse(text):csv(text);let n=0;records.forEach(r=>{if(addItem(r))n++});save();renderTrades();renderRadar();$("#importStatus").textContent=`${n} érvényes rekord importálva: ${file.name}`;toast(`${n} rekord importálva`)}catch{$("#importStatus").textContent="Az import nem olvasható vagy hibás.";toast("Importálási hiba")}e.target.value=""};
+renderTrades();fillFilters();renderRadar();navigate("radar");
+})();
+  </script>
+</body>
+
+</html>
