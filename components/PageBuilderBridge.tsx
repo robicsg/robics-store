@@ -314,6 +314,27 @@ function isDecorativeLayer(node: Element | null): boolean {
   return !!node && typeof node.closest === "function" && node.closest(DECORATIVE_LAYER) !== null;
 }
 
+// GroovePages mobile hamburger and submenu carets: let clicks open and close the menu in the
+// editor mobile preview so every nav link can be viewed and edited, while still selecting it.
+function grooveMenuControl(node: Element | null): HTMLElement | null {
+  if (!node || typeof node.closest !== "function") return null;
+  if (!document.querySelector('[data-gp-navmenu-id],[data-gp-component*="navbar"],[data-gp-component="navmenu"],.data-gp-navmenu-container,[data-gp-block],body.gpblsh,script[src*="navmenu-lib"]')) {
+    return null;
+  }
+  const control = node.closest("[data-menu-toggle],[data-dropdown-caret]");
+  if (!(control instanceof HTMLElement) || isOverlay(control)) return null;
+  if (control.hasAttribute("data-dropdown-caret")) {
+    return control.closest(".gp-navmenu-dropdown-parent") ? control : null;
+  }
+  const nav = control.closest('[data-gp-component*="navbar"],[data-gp-block]');
+  if (nav && nav.querySelector("[data-collapse]")) return control;
+  const fallback = control.closest('[data-navbar],header,nav,section');
+  if (!fallback || !fallback.querySelector("[data-collapse]")) return null;
+  return fallback.querySelector('[data-gp-navmenu-id],[data-gp-component*="navbar"],[data-gp-component="navmenu"],.data-gp-navmenu-container,script[src*="navmenu-lib"]')
+    ? control
+    : null;
+}
+
 function pathOf(element: Element): Path {
   const path: Path = [];
   let node: Element | null = element;
@@ -796,6 +817,22 @@ export default function PageBuilderBridge() {
     let busy = false;
     let hovered: HTMLElement | null = null;
     let selected: HTMLElement | null = null;
+    // Remembers the selected element's path and identity so HMR / React DOM replacement can
+    // silently rebind to the new live node instead of dropping the selection.
+    let selectedTarget: { path: Path; tag: string; id: string | null; scroll: boolean } | null = null;
+    let rebindTimer = 0;
+    const cancelRebind = () => {
+      if (rebindTimer) {
+        window.clearTimeout(rebindTimer);
+        rebindTimer = 0;
+      }
+    };
+    const clearSelectionState = (notify: boolean) => {
+      cancelRebind();
+      selected = null;
+      selectedTarget = null;
+      if (notify) send({ type: "pagebuilder:selection-cleared" });
+    };
     // "before" is captured when editing starts: a hidden element reports no text of its own.
     type EditSession = { element: HTMLElement; box: HTMLDivElement; sent: boolean; before: ReturnType<typeof describe> };
     let editing: EditSession | null = null;
@@ -845,6 +882,34 @@ export default function PageBuilderBridge() {
         css += '[data-pb-preview="' + element.dataset.pbPreview + '"]{' + declarations + "}";
       }
       previewSheet.textContent = css;
+    };
+
+    const transferOverlays = (from: HTMLElement | null, to: HTMLElement) => {
+      if (!from || from === to) return;
+      const oldPreview = previews.get(from);
+      if (oldPreview) {
+        previews.delete(from);
+        if (!to.dataset.pbPreview) to.dataset.pbPreview = String(++previewCount);
+        previews.set(to, { ...oldPreview, ...previews.get(to) });
+      }
+      const oldScoped = scoped.get(from);
+      if (oldScoped) {
+        scoped.delete(from);
+        if (!to.dataset.pbPreview) to.dataset.pbPreview = String(++previewCount);
+        if (!scoped.has(to)) scoped.set(to, oldScoped);
+      }
+      if (oldPreview || oldScoped) writePreviews();
+    };
+
+    const resolveSelectedTarget = (target: { path: Path; tag: string; id: string | null }): HTMLElement | null => {
+      const candidate = elementAt(target.path);
+      if (!candidate || !candidate.isConnected || isOverlay(candidate)) return null;
+      if (candidate.tagName !== target.tag) return null;
+      if (target.id) {
+        const candidateId = attributeOf(candidate, "id") || null;
+        if (candidateId && candidateId !== target.id) return null;
+      }
+      return candidate;
     };
 
     const hoverBox = createOverlay(HOVER, 1, "");
@@ -1261,7 +1326,7 @@ export default function PageBuilderBridge() {
       current.ghost.remove();
       delete current.source.dataset.pbDragSource;
       const landed = keep ? elementAt(current.path) : current.source.isConnected ? current.source : null;
-      selected = null;
+      clearSelectionState(false);
       if (landed && (!keep || signatureOf(landed) === current.signature)) select(landed);
       else refresh();
       if (treeWanted) sendTree(true);
@@ -1372,8 +1437,7 @@ export default function PageBuilderBridge() {
         timer: safeTimeout(() => settle(false), 120000),
         slow: safeTimeout(() => { savingChip.style.display = "flex"; }, 1500),
       };
-      selected = null;
-      send({ type: "pagebuilder:selection-cleared" });
+      clearSelectionState(true);
       send({ type: "pagebuilder:action", action: "move-near", moveId: id, move, position: before ? "before" : after ? "after" : "inside", target: lite(anchor), ...lite(source) });
       refresh();
     };
@@ -1667,22 +1731,63 @@ export default function PageBuilderBridge() {
     };
 
     const refresh = () => {
-      if (selected && !selected.isConnected) {
-        selected = null;
-        send({ type: "pagebuilder:selection-cleared" });
+      if (selected && selected.isConnected) {
+        cancelRebind();
+        selectedTarget = {
+          path: pathOf(selected),
+          tag: selected.tagName,
+          id: attributeOf(selected, "id") || null,
+          scroll: false,
+        };
+      } else if (selectedTarget && (!selected || !selected.isConnected)) {
+        const replacement = resolveSelectedTarget(selectedTarget);
+        if (replacement) {
+          const previous = selected;
+          const shouldScroll = selectedTarget.scroll;
+          cancelRebind();
+          transferOverlays(previous, replacement);
+          selected = replacement;
+          selectedTarget = {
+            path: pathOf(replacement),
+            tag: replacement.tagName,
+            id: attributeOf(replacement, "id") || null,
+            scroll: false,
+          };
+          if (shouldScroll) replacement.scrollIntoView({ block: "center", behavior: "smooth" });
+          if (replacement !== previous) {
+            send({ type: "pagebuilder:element-selected", ...describe(replacement) });
+          }
+        } else if (!rebindTimer) {
+          // The DOM may be mid-swap during HMR / Fast Refresh. Allow a brief frame/timer
+          // retry before emitting selection-cleared.
+          safeFrame(() => {
+            if (selectedTarget && (!selected || !selected.isConnected)) refresh();
+          });
+          rebindTimer = safeTimeout(() => {
+            rebindTimer = 0;
+            if (!selectedTarget || (selected && selected.isConnected)) return;
+            if (resolveSelectedTarget(selectedTarget)) {
+              refresh();
+            } else {
+              clearSelectionState(true);
+              refresh();
+            }
+          }, 180);
+        }
       }
       if (hovered && !hovered.isConnected) hovered = null;
+      const activeSelected = selected && selected.isConnected ? selected : null;
       // A hovered section shows its frame instead of the element outline.
-      const hoverTarget = editMode && !editing && !moving && hovered !== selected && sectionOf(hovered) !== hovered ? hovered : null;
+      const hoverTarget = editMode && !editing && !moving && hovered !== activeSelected && sectionOf(hovered) !== hovered ? hovered : null;
       place(hoverBox, hoverTarget, 2);
       placeLabel(hoverLabel, hoverTarget);
       // A selected section is framed on its own edge, like the section under the pointer.
-      const selectedSection = selected && sectionOf(selected) === selected ? selected : null;
+      const selectedSection = activeSelected && sectionOf(activeSelected) === activeSelected ? activeSelected : null;
       // As in Page Builder, a section owns only its own exposed surface (its padding and background).
       // Pointing at something inside it is about that thing, not the section.
       const hoveredSection = hovered && sectionOf(hovered) === hovered ? hovered : null;
       const section = !editMode || editing || moving ? null : hoveredSection ?? selectedSection;
-      place(sectionFrame, section && section !== selected ? section : null, 0);
+      place(sectionFrame, section && section !== activeSelected ? section : null, 0);
       if (section && section.isConnected) {
         const rect = section.getBoundingClientRect();
         sectionLabel.style.display = "flex";
@@ -1691,8 +1796,8 @@ export default function PageBuilderBridge() {
       } else sectionLabel.style.display = "none";
       reportSection(section);
       const held = drag || pending;
-      place(selectBox, editing || held ? null : selected, selectedSection ? 0 : 4);
-      placeLabel(selectLabel, editing || selectedSection || held ? null : selected);
+      place(selectBox, editing || held ? null : activeSelected, selectedSection ? 0 : 4);
+      placeLabel(selectLabel, editing || selectedSection || held ? null : activeSelected);
       // The container the dragged element would land in.
       const landing = drag && drag.ghost.parentElement instanceof HTMLElement && drag.ghost.parentElement !== document.body ? drag.ghost.parentElement : null;
       place(dropBox, landing, 3);
@@ -1706,7 +1811,11 @@ export default function PageBuilderBridge() {
     };
 
     const select = (element: HTMLElement | null) => {
+      cancelRebind();
       selected = element;
+      selectedTarget = element
+        ? { path: pathOf(element), tag: element.tagName, id: attributeOf(element, "id") || null, scroll: false }
+        : null;
       refresh();
       if (element) send({ type: "pagebuilder:element-selected", ...describe(element) });
     };
@@ -1753,7 +1862,7 @@ export default function PageBuilderBridge() {
     };
 
     const startEditing = (element: HTMLElement) => {
-      if (editing || busy) return;
+      if (editing || busy || !element.isConnected) return;
       if (!isTextEditable(element)) {
         // Say why, rather than doing nothing: the styled part can be edited on its own.
         if (hasStyledParts(element)) send({ type: "pagebuilder:text-edit-unavailable", reason: "mixed", ...describe(element) });
@@ -1792,7 +1901,9 @@ export default function PageBuilderBridge() {
       document.body.appendChild(box);
       element.dataset.pbEditing = "true";
       editing = { element, box, sent: false, before };
+      cancelRebind();
       selected = element;
+      selectedTarget = { path: pathOf(element), tag: element.tagName, id: attributeOf(element, "id") || null, scroll: false };
       refresh();
       box.focus();
       const range = document.createRange();
@@ -1803,7 +1914,7 @@ export default function PageBuilderBridge() {
     };
 
     function act(action: string) {
-      if (!selected || busy) return;
+      if (!selected || !selected.isConnected || busy) return;
       if (action === "text") startEditing(selected);
       else send({ type: "pagebuilder:action", action, ...describe(selected) });
     }
@@ -1835,6 +1946,13 @@ export default function PageBuilderBridge() {
       return true;
     };
     const onClick = (event: MouseEvent) => {
+      const menuControl = editMode && !editing && event.target instanceof Element ? grooveMenuControl(event.target) : null;
+      if (menuControl) {
+        event.preventDefault();
+        select(menuControl);
+        safeFrame(refresh);
+        return;
+      }
       if (!block(event)) return;
       const target = targetOf(event);
       if (target && !editing) select(target);
@@ -1874,9 +1992,8 @@ export default function PageBuilderBridge() {
         else leaveLibrary();
         return;
       }
-      selected = null;
+      clearSelectionState(true);
       refresh();
-      send({ type: "pagebuilder:selection-cleared" });
     };
 
     const onMessage = (event: MessageEvent) => {
@@ -1902,13 +2019,20 @@ export default function PageBuilderBridge() {
         if (!busy && saved?.sent) window.setTimeout(bridgeSafe(() => finishEditing(saved)), 700);
         refresh();
       } else if (data.type === "pagebuilder:clear-selection") {
-        selected = null;
+        clearSelectionState(false);
         refresh();
       } else if (data.type === "pagebuilder:select-path" && Array.isArray(data.path)) {
-        const element = elementAt(data.path as Path);
-        if (element) {
+        const path = data.path as Path;
+        const expectedTag = typeof data.expectedTag === "string" ? data.expectedTag.toUpperCase() : null;
+        const element = elementAt(path);
+        if (element && (!expectedTag || element.tagName === expectedTag)) {
           if (data.scroll !== false) element.scrollIntoView({ block: "center", behavior: "smooth" });
           select(element);
+        } else if (data.clearIfMissing === true && expectedTag) {
+          cancelRebind();
+          selected = null;
+          selectedTarget = { path, tag: expectedTag, id: null, scroll: data.scroll !== false };
+          refresh();
         }
       } else if (data.type === "pagebuilder:highlight-path") {
         hovered = Array.isArray(data.path) ? elementAt(data.path as Path) : null;
@@ -2111,6 +2235,7 @@ export default function PageBuilderBridge() {
       delete document.documentElement.dataset.pbMode;
       window.clearTimeout(treeTimer);
       window.clearTimeout(contentTimer);
+      cancelRebind();
       if (drag) {
         const ghost = drag.ghost;
         const source = drag.source;
