@@ -209,6 +209,11 @@ if (process.env.NODE_ENV !== "production" && typeof window !== "undefined" && wi
 
 
 type Path = number[];
+type EditableElement = HTMLElement | SVGElement;
+
+function isEditableElement(node: unknown): node is EditableElement {
+  return node instanceof HTMLElement || (node instanceof SVGElement && node.tagName.toLowerCase() === "svg");
+}
 
 const STYLE_KEYS = [
   "color", "backgroundColor", "fontSize", "fontWeight", "fontStyle", "textAlign", "lineHeight", "letterSpacing",
@@ -250,10 +255,10 @@ const ELEMENT_LABELS: Record<string, string> = {
   a: "Link", article: "Article", aside: "Sidebar", button: "Button", div: "Container", footer: "Footer", form: "Form",
   h1: "Heading 1", h2: "Heading 2", h3: "Heading 3", h4: "Heading 4", h5: "Heading 5", h6: "Heading 6", header: "Header",
   img: "Image", input: "Input", li: "List item", main: "Main content", nav: "Navigation", ol: "Numbered list", p: "Paragraph",
-  section: "Section", select: "Select", span: "Text", textarea: "Text area", ul: "List", video: "Video",
+  section: "Section", select: "Select", span: "Text", svg: "Icon", textarea: "Text area", ul: "List", video: "Video",
 };
 
-function canvasLabel(element: HTMLElement): string {
+function canvasLabel(element: EditableElement): string {
   const type = ELEMENT_LABELS[element.tagName.toLowerCase()] ?? "Element";
   const explicit = (element.getAttribute("aria-label") || element.getAttribute("title") || "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim();
   if (!explicit || explicit.toLowerCase() === type.toLowerCase()) return type;
@@ -262,12 +267,12 @@ function canvasLabel(element: HTMLElement): string {
 
 // The section an element belongs to: a <section>, or whatever sits directly inside <main>;
 // otherwise the page's own header or footer.
-function sectionOf(element: HTMLElement | null): HTMLElement | null {
-  let node: HTMLElement | null = element;
+function sectionOf(element: EditableElement | null): HTMLElement | null {
+  let node: Element | null = element;
   while (node && node !== document.body) {
     const parent: HTMLElement | null = node.parentElement;
-    if (node.tagName === "SECTION" || parent?.tagName === "MAIN") return node;
-    if (parent === document.body && (node.tagName === "HEADER" || node.tagName === "FOOTER")) return node;
+    if (node instanceof HTMLElement && (node.tagName === "SECTION" || parent?.tagName === "MAIN")) return node;
+    if (node instanceof HTMLElement && parent === document.body && (node.tagName === "HEADER" || node.tagName === "FOOTER")) return node;
     node = parent;
   }
   return null;
@@ -347,13 +352,13 @@ function pathOf(element: Element): Path {
   return path;
 }
 
-function elementAt(path: Path): HTMLElement | null {
+function elementAt(path: Path): EditableElement | null {
   let node: Element | null = document.body;
   for (const index of path) {
     node = node?.children[index] ?? null;
     if (!node) return null;
   }
-  return node instanceof HTMLElement ? node : null;
+  return isEditableElement(node) ? node : null;
 }
 
 function labelFor(element: Element): string {
@@ -366,17 +371,29 @@ function labelFor(element: Element): string {
   return text.replace(/\s+/g, " ").slice(0, 60);
 }
 
+// Text as the site's source writes it. innerText follows CSS text-transform, so an uppercase label
+// reads "FREE GUIDE" while its source says "Free guide" and a save could not find it. Only the case
+// differs: textContent is used just when a transform is set on the element.
+function writtenText(element: HTMLElement, transformed: boolean): string {
+  return (transformed ? element.textContent : element.innerText) ?? "";
+}
+
+function isTransformed(element: HTMLElement): boolean {
+  const transform = window.getComputedStyle(element).textTransform;
+  return !!transform && transform !== "none";
+}
+
 // Text can be typed in place when the element holds only text.
-function isTextEditable(element: HTMLElement): boolean {
-  return element.children.length === 0 && (element.innerText ?? "").trim().length > 0 && !(element instanceof HTMLImageElement);
+function isTextEditable(element: EditableElement): boolean {
+  return element instanceof HTMLElement && element.children.length === 0 && (element.innerText ?? "").trim().length > 0 && !(element instanceof HTMLImageElement);
 }
 
 // Words styled on their own inside a line of text, such as a coloured <span> in a headline.
 const INLINE_TEXT_TAGS = new Set(["A", "ABBR", "B", "BR", "CODE", "EM", "I", "MARK", "S", "SMALL", "SPAN", "STRONG", "SUB", "SUP", "U"]);
 
 // A line of text with a styled part: it cannot be typed over as one plain box without losing the styling.
-function hasStyledParts(element: HTMLElement): boolean {
-  if (element.children.length === 0 || (element.innerText ?? "").trim().length === 0) return false;
+function hasStyledParts(element: EditableElement): boolean {
+  if (!(element instanceof HTMLElement) || element.children.length === 0 || (element.innerText ?? "").trim().length === 0) return false;
   return Array.from(element.children).every((child) => INLINE_TEXT_TAGS.has(child.tagName));
 }
 
@@ -409,7 +426,7 @@ function attributeOf(element: Element, name: string): string | null {
   return Element.prototype.getAttribute.call(element, name);
 }
 
-function describe(element: HTMLElement) {
+function describe(element: EditableElement) {
   const computed = window.getComputedStyle(element);
   const styles: Record<string, string> = {};
   for (const key of STYLE_KEYS) styles[key] = computed[key as keyof CSSStyleDeclaration] as string;
@@ -427,9 +444,9 @@ function describe(element: HTMLElement) {
     inlineStyle: (element.getAttribute("style") ?? "").slice(0, 4000),
     computed: all,
     tag: element.tagName.toLowerCase(),
-    text: (element.innerText ?? "").trim().slice(0, 400),
-    html: element.outerHTML.replace(/ data-pb-[a-z]+="[^"]*"/g, "").slice(0, 6000),
-    className: typeof element.className === "string" ? element.className.slice(0, 200) : "",
+    text: element instanceof HTMLElement ? (element.innerText ?? "").trim().slice(0, 400) : "",
+    html: element.outerHTML.replace(/ data-pb-[a-z-]+="[^"]*"/g, "").slice(0, 6000),
+    className: classOf(element).slice(0, 200),
     pathname: window.location.pathname,
     path: pathOf(element),
     styles,
@@ -450,7 +467,7 @@ function buildTree(root: Element, budget: { left: number }, depth: number): unkn
     nodes.push({
       tag: child.tagName.toLowerCase(),
       id: attributeOf(child, "id") || null,
-      className: typeof child.className === "string" ? child.className.slice(0, 300) : "",
+      className: classOf(child).slice(0, 300),
       display: window.getComputedStyle(child).display,
       hidden: child.hasAttribute("hidden"),
       label: labelFor(child),
@@ -501,7 +518,7 @@ function createOverlay(color: string, width: number, extra: string): HTMLDivElem
   return box;
 }
 
-function place(box: HTMLDivElement, element: HTMLElement | null, gap = 4) {
+function place(box: HTMLDivElement, element: EditableElement | null, gap = 4) {
   if (!element || !element.isConnected) {
     box.style.display = "none";
     return;
@@ -528,7 +545,7 @@ function createLabel(color: string): HTMLDivElement {
   return label;
 }
 
-function placeLabel(label: HTMLDivElement, element: HTMLElement | null) {
+function placeLabel(label: HTMLDivElement, element: EditableElement | null) {
   if (!element || !element.isConnected) {
     label.style.display = "none";
     return;
@@ -576,7 +593,7 @@ interface ResizeStart {
   noMaxWidth: boolean;
 }
 
-function canResize(element: HTMLElement): boolean {
+function canResize(element: EditableElement): boolean {
   const tag = element.tagName.toUpperCase();
   if (tag === "BODY" || tag === "HTML" || isOverlay(element) || sectionOf(element) === element) return false;
   const display = window.getComputedStyle(element).display;
@@ -590,7 +607,7 @@ function sumPx(...values: string[]): number {
   return total;
 }
 
-function readResizeStart(element: HTMLElement): ResizeStart {
+function readResizeStart(element: EditableElement): ResizeStart {
   const rect = element.getBoundingClientRect();
   const style = window.getComputedStyle(element);
   const borderBox = style.boxSizing === "border-box";
@@ -736,10 +753,11 @@ function hasBox(element: Element): boolean {
   return rect.width > 0 || rect.height > 0;
 }
 
-function canDrag(element: HTMLElement): boolean {
+function canDrag(element: EditableElement): element is HTMLElement {
+  if (!(element instanceof HTMLElement)) return false;
   const parent = element.parentElement;
   if (!parent || parent === document.body || parent === document.documentElement) return false;
-  return !FIXED_TAGS.has(element.tagName) && !element.hasAttribute("data-pb-page") && !isOverlay(element);
+  return !FIXED_TAGS.has(element.tagName.toUpperCase()) && !element.hasAttribute("data-pb-page") && !isOverlay(element);
 }
 
 // Whether "dragged" may become a child of "container".
@@ -815,8 +833,8 @@ export default function PageBuilderBridge() {
     // In edit mode a click selects instead of following links, pressing buttons or sending forms.
     let editMode = false;
     let busy = false;
-    let hovered: HTMLElement | null = null;
-    let selected: HTMLElement | null = null;
+    let hovered: EditableElement | null = null;
+    let selected: EditableElement | null = null;
     // Remembers the selected element's path and identity so HMR / React DOM replacement can
     // silently rebind to the new live node instead of dropping the selection.
     let selectedTarget: { path: Path; tag: string; id: string | null; scroll: boolean } | null = null;
@@ -834,12 +852,12 @@ export default function PageBuilderBridge() {
       if (notify) send({ type: "pagebuilder:selection-cleared" });
     };
     // "before" is captured when editing starts: a hidden element reports no text of its own.
-    type EditSession = { element: HTMLElement; box: HTMLDivElement; sent: boolean; before: ReturnType<typeof describe> };
+    type EditSession = { element: HTMLElement; box: HTMLDivElement; sent: boolean; before: ReturnType<typeof describe>; transformed: boolean };
     let editing: EditSession | null = null;
 
     // Style previews and editor-only rules live in their own stylesheet, keyed by data attributes,
     // so they never touch the inline styles React manages.
-    const previews = new Map<HTMLElement, Record<string, string>>();
+    const previews = new Map<EditableElement, Record<string, string>>();
     const previewSheet = document.createElement("style");
     previewSheet.dataset.pbOverlay = "true";
     document.head.appendChild(previewSheet);
@@ -860,7 +878,7 @@ export default function PageBuilderBridge() {
     document.head.appendChild(editorSheet);
     let previewCount = 0;
     // Previews for a screen size or a state (hover, focus, active), kept per element.
-    const scoped = new Map<HTMLElement, Array<{ viewport: string; state: string; declarations: Record<string, string> }>>();
+    const scoped = new Map<EditableElement, Array<{ viewport: string; state: string; declarations: Record<string, string> }>>();
     const writePreviews = () => {
       let css = "";
       for (const [element, rules] of scoped) {
@@ -879,12 +897,37 @@ export default function PageBuilderBridge() {
         const declarations = Object.entries(styles)
           .map(([key, value]) => key.replace(/[A-Z]/g, (letter) => "-" + letter.toLowerCase()) + ":" + value.replace(/[;{}]/g, "") + " !important")
           .join(";");
-        css += '[data-pb-preview="' + element.dataset.pbPreview + '"]{' + declarations + "}";
+        const selector = '[data-pb-preview="' + element.dataset.pbPreview + '"]';
+        css += selector + "{" + declarations + "}";
+        if (element.tagName.toLowerCase() === "svg" && typeof styles.color === "string" && styles.color.trim() !== "") {
+          const extras: string[] = [];
+          const computed = window.getComputedStyle(element);
+          const strokeAttr = (element.getAttribute("stroke") ?? "").trim().toLowerCase();
+          const fillAttr = (element.getAttribute("fill") ?? "").trim().toLowerCase();
+          const computedStroke = (computed.stroke ?? "").trim().toLowerCase();
+          const computedFill = (computed.fill ?? "").trim().toLowerCase();
+          if (!("stroke" in styles) && ((strokeAttr && strokeAttr !== "none") || (computedStroke && computedStroke !== "none"))) {
+            extras.push("stroke:currentColor !important");
+          }
+          const pureDefaultFill = !strokeAttr && !fillAttr && (!computedStroke || computedStroke === "none") && !element.querySelector("[stroke],[fill]");
+          if (
+            !("fill" in styles)
+            && fillAttr !== "none"
+            && (Boolean(fillAttr) || pureDefaultFill || (computedFill && computedFill !== "none" && computedFill !== "rgb(0, 0, 0)"))
+          ) {
+            extras.push("fill:currentColor !important");
+          }
+          if (extras.length > 0) css += selector + "{" + extras.join(";") + "}";
+          css += selector + ' [stroke]:not([stroke="none"]){stroke:currentColor !important}';
+          css += selector + ' [fill]:not([fill="none"]){fill:currentColor !important}';
+          css += selector + ' [style*="stroke"]:not([style*="stroke:none"]):not([style*="stroke: none"]){stroke:currentColor !important}';
+          css += selector + ' [style*="fill"]:not([style*="fill:none"]):not([style*="fill: none"]){fill:currentColor !important}';
+        }
       }
       previewSheet.textContent = css;
     };
 
-    const transferOverlays = (from: HTMLElement | null, to: HTMLElement) => {
+    const transferOverlays = (from: EditableElement | null, to: EditableElement) => {
       if (!from || from === to) return;
       const oldPreview = previews.get(from);
       if (oldPreview) {
@@ -901,10 +944,10 @@ export default function PageBuilderBridge() {
       if (oldPreview || oldScoped) writePreviews();
     };
 
-    const resolveSelectedTarget = (target: { path: Path; tag: string; id: string | null }): HTMLElement | null => {
+    const resolveSelectedTarget = (target: { path: Path; tag: string; id: string | null }): EditableElement | null => {
       const candidate = elementAt(target.path);
       if (!candidate || !candidate.isConnected || isOverlay(candidate)) return null;
-      if (candidate.tagName !== target.tag) return null;
+      if (candidate.tagName.toUpperCase() !== target.tag.toUpperCase()) return null;
       if (target.id) {
         const candidateId = attributeOf(candidate, "id") || null;
         if (candidateId && candidateId !== target.id) return null;
@@ -1444,12 +1487,12 @@ export default function PageBuilderBridge() {
 
     // What a press on the page would drag: the selected element when the press is inside it,
     // otherwise the thing pressed (a whole button or line of text, never a fragment of one).
-    const dragCandidate = (target: HTMLElement): HTMLElement | null => {
-      let element = selected && selected.contains(target) ? selected : target;
+    const dragCandidate = (target: EditableElement): HTMLElement | null => {
+      let element: EditableElement = selected && selected.contains(target) ? selected : target;
       if (element !== selected) {
         const control = element.closest("a,button");
         if (control instanceof HTMLElement && !isOverlay(control)) element = control;
-        while (element.parentElement && INLINE_TAGS.has(element.tagName) && element.parentElement.matches(TEXT_HOLDERS)) element = element.parentElement;
+        while (element.parentElement && INLINE_TAGS.has(element.tagName.toUpperCase()) && element.parentElement.matches(TEXT_HOLDERS)) element = element.parentElement;
         // A whole section, or the one container that fills it, is moved by its grip once it is
         // selected, never by a stray press on its background.
         if (sectionOf(element) === element) return null;
@@ -1601,7 +1644,7 @@ export default function PageBuilderBridge() {
 
     // The grip starts a drag at once; a press on the element itself becomes one after a few pixels.
     gripButton.addEventListener("pointerdown", bridgeSafe((event: PointerEvent) => {
-      if (event.button !== 0 || !selected) return;
+      if (event.button !== 0 || !(selected instanceof HTMLElement)) return;
       event.preventDefault();
       event.stopPropagation();
       beginDrag(selected, event.pointerId, event.clientX, event.clientY);
@@ -1620,7 +1663,7 @@ export default function PageBuilderBridge() {
       "position:fixed;display:none;padding:2px 6px;margin:0;font:600 11px/16px ui-sans-serif,system-ui,sans-serif;" +
       "color:white;background:" + SELECT + ";border-radius:4px;pointer-events:none;white-space:nowrap;z-index:" + TOP + ";";
     document.body.appendChild(sizeBadge);
-    let resizing: { edge: ResizeEdge; element: HTMLElement; x: number; y: number; pointerId: number; moved: boolean; start: ResizeStart; base: Record<string, string>; styles: Record<string, string> } | null = null;
+    let resizing: { edge: ResizeEdge; element: EditableElement; x: number; y: number; pointerId: number; moved: boolean; start: ResizeStart; base: Record<string, string>; styles: Record<string, string> } | null = null;
     const createResizeHandle = (edge: ResizeEdge): HTMLButtonElement => {
       const what = edge === "right" ? "width" : "height";
       const handle = createControl("", "Drag to change the " + what + ". Double-click to reset.", "white", "999px");
@@ -1796,8 +1839,8 @@ export default function PageBuilderBridge() {
       } else sectionLabel.style.display = "none";
       reportSection(section);
       const held = drag || pending;
-      place(selectBox, editing || held ? null : activeSelected, selectedSection ? 0 : 4);
-      placeLabel(selectLabel, editing || selectedSection || held ? null : activeSelected);
+      place(selectBox, !editMode || editing || held ? null : activeSelected, selectedSection ? 0 : 4);
+      placeLabel(selectLabel, !editMode || editing || selectedSection || held ? null : activeSelected);
       // The container the dragged element would land in.
       const landing = drag && drag.ghost.parentElement instanceof HTMLElement && drag.ghost.parentElement !== document.body ? drag.ghost.parentElement : null;
       place(dropBox, landing, 3);
@@ -1810,7 +1853,7 @@ export default function PageBuilderBridge() {
       placeEditing();
     };
 
-    const select = (element: HTMLElement | null) => {
+    const select = (element: EditableElement | null) => {
       cancelRebind();
       selected = element;
       selectedTarget = element
@@ -1834,7 +1877,7 @@ export default function PageBuilderBridge() {
     const commitEditing = () => {
       const session = editing;
       if (!session || session.sent) return;
-      const next = (session.box.innerText ?? "").replace(/\s+/g, " ").trim();
+      const next = writtenText(session.box, session.transformed).replace(/\s+/g, " ").trim();
       if (!next || next === session.before.text.replace(/\s+/g, " ").trim()) return finishEditing(session);
       session.sent = true;
       session.box.contentEditable = "false";
@@ -1852,7 +1895,7 @@ export default function PageBuilderBridge() {
       const session = editing;
       if (!session) return;
       if (!session.sent) {
-        const next = (session.box.innerText ?? "").replace(/\s+/g, " ").trim();
+        const next = writtenText(session.box, session.transformed).replace(/\s+/g, " ").trim();
         if (next && next !== session.before.text.replace(/\s+/g, " ").trim()) {
           session.sent = true;
           send({ type: "pagebuilder:text-edited", newText: next, ...session.before });
@@ -1869,7 +1912,10 @@ export default function PageBuilderBridge() {
         return;
       }
       const computed = window.getComputedStyle(element);
-      const before = describe(element);
+      // The box keeps the element's text-transform, so it looks the same, but holds the words as written.
+      const transformed = isTransformed(element);
+      const written = writtenText(element, transformed);
+      const before = { ...describe(element), text: written.replace(/\s+/g, " ").trim().slice(0, 400) };
       const box = document.createElement("div");
       box.dataset.pbOverlay = "true";
       try {
@@ -1878,7 +1924,7 @@ export default function PageBuilderBridge() {
         box.contentEditable = "true";
       }
       box.spellcheck = false;
-      box.textContent = element.innerText;
+      box.textContent = transformed ? written.replace(/\s+/g, " ").trim() : element.innerText;
       for (const key of TEXT_KEYS) (box.style as unknown as Record<string, string>)[key] = computed[key as keyof CSSStyleDeclaration] as string;
       box.style.position = "fixed";
       box.style.zIndex = TOP;
@@ -1900,7 +1946,7 @@ export default function PageBuilderBridge() {
       box.addEventListener("blur", bridgeSafe(commitEditing));
       document.body.appendChild(box);
       element.dataset.pbEditing = "true";
-      editing = { element, box, sent: false, before };
+      editing = { element, box, sent: false, before, transformed };
       cancelRebind();
       selected = element;
       selectedTarget = { path: pathOf(element), tag: element.tagName, id: attributeOf(element, "id") || null, scroll: false };
@@ -1915,14 +1961,21 @@ export default function PageBuilderBridge() {
 
     function act(action: string) {
       if (!selected || !selected.isConnected || busy) return;
-      if (action === "text") startEditing(selected);
-      else send({ type: "pagebuilder:action", action, ...describe(selected) });
+      if (action === "text") {
+        if (selected instanceof HTMLElement) startEditing(selected);
+      } else send({ type: "pagebuilder:action", action, ...describe(selected) });
     }
 
-    const targetOf = (event: Event): HTMLElement | null => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement) || isOverlay(target)) return null;
-      return target === document.body || target === document.documentElement ? null : target;
+    const targetOf = (event: Event): EditableElement | null => {
+      let node: Element | null =
+        event.target instanceof Element
+          ? event.target
+          : event.target instanceof Node
+            ? event.target.parentElement
+            : null;
+      while (node && !isEditableElement(node)) node = node.parentElement;
+      if (!isEditableElement(node) || isOverlay(node)) return null;
+      return node === document.body || node === document.documentElement ? null : node;
     };
 
     const onMove = (event: MouseEvent) => {
@@ -1960,9 +2013,10 @@ export default function PageBuilderBridge() {
     const onDoubleClick = (event: MouseEvent) => {
       if (!block(event)) return;
       const target = targetOf(event);
-      if (target) startEditing(target);
+      if (target instanceof HTMLElement) startEditing(target);
     };
     const onPress = (event: Event) => {
+      if (editMode && !editing && event.target instanceof Element && grooveMenuControl(event.target)) return;
       if (!block(event)) return;
       if (editing) commitEditing();
     };
@@ -1971,6 +2025,7 @@ export default function PageBuilderBridge() {
     const onArm = (event: PointerEvent) => {
       armed = null;
       if (!editMode || busy || editing || drag || pending || event.button !== 0 || event.pointerType === "touch") return;
+      if (event.target instanceof Element && grooveMenuControl(event.target)) return;
       const target = targetOf(event);
       const element = target ? dragCandidate(target) : null;
       if (element) armed = { element, x: event.clientX, y: event.clientY, pointerId: event.pointerId };
@@ -2007,6 +2062,7 @@ export default function PageBuilderBridge() {
         else {
           delete document.documentElement.dataset.pbMode;
           hovered = null;
+          armed = null;
           flushEditing();
           if (drag?.source) finishDrag(false);
           else leaveLibrary();
@@ -2025,7 +2081,7 @@ export default function PageBuilderBridge() {
         const path = data.path as Path;
         const expectedTag = typeof data.expectedTag === "string" ? data.expectedTag.toUpperCase() : null;
         const element = elementAt(path);
-        if (element && (!expectedTag || element.tagName === expectedTag)) {
+        if (element && (!expectedTag || element.tagName.toUpperCase() === expectedTag)) {
           if (data.scroll !== false) element.scrollIntoView({ block: "center", behavior: "smooth" });
           select(element);
         } else if (data.clearIfMissing === true && expectedTag) {
